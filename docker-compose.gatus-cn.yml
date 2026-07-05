@@ -1,0 +1,38 @@
+services:
+  gatus:
+    image: ghcr.io/twin/gatus:stable
+    container_name: gatus-cn
+    restart: unless-stopped
+    ports:
+      - "8081:8080"
+    volumes:
+      - ./config.yaml:/config/config.yaml
+    environment:
+      GATUS_CONFIG_PATH: /config/config.yaml
+
+  config-editor:
+    build:
+      context: ./config-editor
+      dockerfile: Dockerfile
+    container_name: gatus-cn-editor
+    restart: unless-stopped
+    ports:
+      - "8082:8000"
+    volumes:
+      - ./:/config
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      APP_PORT: 8000
+      GATUS_CONFIG_PATH: /config/config.yaml
+      GATUS_CONTAINER_NAME: gatus-cn
+      GATUS_API_URL: http://gatus:8080
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-gatus-admin-2026}
+      SESSION_SECRET: ${SESSION_SECRET:-local-gatus-cn-session-secret-please-change}
+      BACKUP_DIR: /config/backups
+      ALLOW_DOCKER_RESTART: "true"
+      READ_ONLY_MODE: "false"
+      HTTPS_ONLY: "false"
+      CSRF_ENABLED: "true"
+    depends_on:
+      - gatus
